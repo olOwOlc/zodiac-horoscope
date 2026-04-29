@@ -271,6 +271,68 @@
     color: #1d1d1f;
   }
 
+  /* ── Area grid (love / career / wealth / health) ── */
+  .area-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+  .area-card {
+    background: rgba(0,0,0,0.02);
+    border: 1px solid rgba(0,0,0,0.04);
+    border-radius: 14px;
+    padding: 16px 14px;
+    text-align: center;
+  }
+  .area-icon { font-size: 22px; margin-bottom: 2px; }
+  .area-name {
+    font-size: 12px;
+    font-weight: 600;
+    color: #86868b;
+    margin-bottom: 4px;
+    letter-spacing: 0.5px;
+  }
+  .area-stars {
+    font-size: 13px;
+    color: #f0b860;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+  .area-text {
+    font-size: 12px;
+    line-height: 1.55;
+    color: #636366;
+    letter-spacing: -0.1px;
+  }
+
+  /* ── Overall section ── */
+  .overall-section {
+    text-align: center;
+    margin-bottom: 8px;
+  }
+
+  /* ── Advice section ── */
+  .advice-section {
+    margin-top: 12px;
+    padding: 16px;
+    border-radius: 14px;
+    background: rgba(0,0,0,0.02);
+    border: 1px solid rgba(0,0,0,0.04);
+  }
+  .advice-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #86868b;
+    margin-bottom: 6px;
+    letter-spacing: 0.5px;
+  }
+  .advice-text {
+    font-size: 13px;
+    line-height: 1.6;
+    color: #636366;
+  }
+
   /* ── Tags ── */
   .info-tag-row {
     margin-top: 10px;
@@ -364,6 +426,7 @@
     .horoscope-text { font-size: 15px; }
     .zodiac-chip { padding: 10px 12px; min-width: 58px; }
     .fortune-sign-info h2 { font-size: 22px; }
+    .area-grid { grid-template-columns: 1fr; }
     .bg-illustration { width: 65vmin; height: 65vmin; }
   }
 </style>
@@ -563,7 +626,12 @@ function showError(sign, msg) {
 function showFortune(sign, data) {
   const colors = elementColors[sign.element];
   const compatName = signNameMap[data.compatibility.toLowerCase()] || data.compatibility;
-  const rating = data.rating || 3;
+
+  function miniStars(r) {
+    let s = '';
+    for (let i = 1; i <= 5; i++) s += i <= r ? '★' : '☆';
+    return s;
+  }
 
   const mercRetroHTML = data.mercury_retrograde
     ? `<div class="merc-warn" style="background:rgba(220,140,100,0.1);border:1px solid rgba(220,140,100,0.2);color:#c07a50;">
@@ -582,11 +650,8 @@ function showFortune(sign, data) {
 
   const moodStyle = `background:${colors.soft};color:${colors.accent};`;
 
-  const luckyIcons = { lucky_number: '🔢', lucky_time: '⏰', color: '🎨' };
-
   resultArea.innerHTML = `
     <div class="fortune-card visible">
-      <div class="card-section-label">今日运势</div>
       <div class="fortune-card-header">
         <div class="fortune-sign-info">
           <h2>${sign.icon} ${sign.name}</h2>
@@ -597,35 +662,80 @@ function showFortune(sign, data) {
         </div>
       </div>
 
-      <div class="star-rating">
-        ${starsHTML(rating)}
-        <span class="rating-num">${rating} / 5</span>
+      <div class="overall-section">
+        <div class="star-rating" style="justify-content:center;margin-bottom:8px;">
+          ${starsHTML(data.overall.rating)}
+          <span class="rating-num">${data.overall.rating} / 5</span>
+        </div>
+        <p class="horoscope-text">${data.overall.text.replace(/\n/g, '<br>')}</p>
       </div>
 
-      <p class="horoscope-text">${data.description}</p>
+      <div class="section-subtitle">运势详解</div>
+      <div class="area-grid">
+        <div class="area-card">
+          <div class="area-icon">💕</div>
+          <div class="area-name">爱情</div>
+          <div class="area-stars">${miniStars(data.love.rating)}</div>
+          <div class="area-text">${data.love.text}</div>
+        </div>
+        <div class="area-card">
+          <div class="area-icon">💼</div>
+          <div class="area-name">事业</div>
+          <div class="area-stars">${miniStars(data.career.rating)}</div>
+          <div class="area-text">${data.career.text}</div>
+        </div>
+        <div class="area-card">
+          <div class="area-icon">💰</div>
+          <div class="area-name">财运</div>
+          <div class="area-stars">${miniStars(data.wealth.rating)}</div>
+          <div class="area-text">${data.wealth.text}</div>
+        </div>
+        <div class="area-card">
+          <div class="area-icon">🏃</div>
+          <div class="area-name">健康</div>
+          <div class="area-stars">${miniStars(data.health.rating)}</div>
+          <div class="area-text">${data.health.text}</div>
+        </div>
+      </div>
 
       <div class="section-subtitle">幸运提示</div>
       <div class="lucky-row">
         <div class="lucky-item">
           <div class="lucky-icon">🔢</div>
-          <div class="lucky-val">${data.lucky_number}</div>
+          <div class="lucky-val">${data.lucky.number}</div>
           <div class="lucky-label">幸运数字</div>
         </div>
         <div class="lucky-item">
+          <div class="lucky-icon">🎨</div>
+          <div class="lucky-val">${data.lucky.color}</div>
+          <div class="lucky-label">幸运色</div>
+        </div>
+        <div class="lucky-item">
           <div class="lucky-icon">⏰</div>
-          <div class="lucky-val">${data.lucky_time}</div>
+          <div class="lucky-val">${data.lucky.time}</div>
           <div class="lucky-label">幸运时间</div>
         </div>
         <div class="lucky-item">
-          <div class="lucky-icon">🎨</div>
-          <div class="lucky-val">${data.color}</div>
-          <div class="lucky-label">幸运色</div>
+          <div class="lucky-icon">🧭</div>
+          <div class="lucky-val">${data.lucky.direction}</div>
+          <div class="lucky-label">幸运方位</div>
+        </div>
+        <div class="lucky-item">
+          <div class="lucky-icon">💎</div>
+          <div class="lucky-val">${data.lucky.stone}</div>
+          <div class="lucky-label">幸运石</div>
         </div>
       </div>
 
       <div class="compat-row">
         <span class="compat-label">最佳匹配星座</span>
         <span class="compat-val">${compatName}</span>
+      </div>
+
+      <div class="advice-section">
+        <div class="advice-label">💡 今日建议</div>
+        <p class="advice-text">${data.advice}</p>
+        <p class="advice-text" style="margin-top:4px;color:#aeaeb2;">${data.personal_advice}</p>
       </div>
 
       ${planetsHTML}
@@ -635,7 +745,6 @@ function showFortune(sign, data) {
     </div>
   `;
 
-  // Update background illustration
   setBgIllustration(sign.id);
 }
 
