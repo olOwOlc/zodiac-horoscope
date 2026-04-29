@@ -1,5 +1,6 @@
 """Daily horoscope API server — real planetary positions via pyephem."""
 import json
+import os
 from math import degrees
 from datetime import date, timedelta
 
@@ -253,7 +254,8 @@ def index():
 
 
 if __name__ == "__main__":
+    port = int(os.environ.get("PORT", 8080))
     print("🌟 星座运势服务器启动中...")
-    print("   前端: http://localhost:8080")
-    print("   API:  http://localhost:8080/api/horoscope?sign=aries&day=today")
-    app.run(host="0.0.0.0", port=8080, debug=True)
+    print(f"   前端: http://localhost:{port}")
+    print(f"   API:  http://localhost:{port}/api/horoscope?sign=aries&day=today")
+    app.run(host="0.0.0.0", port=port)
