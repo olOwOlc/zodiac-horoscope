@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>星座运势</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'PingFang SC', 'Helvetica Neue', sans-serif;
+    background: #e8e5ea;
+    color: #2c2c2e;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* ── Background zodiac illustration ── */
+  .bg-illustration {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 60vmin;
+    height: 60vmin;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0;
+    transition: opacity 1.2s cubic-bezier(0.25, 0.1, 0.25, 1);
+  }
+  .bg-illustration.show {
+    opacity: 1;
+  }
+  .bg-illustration svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 0 20px 80px;
+  }
+
+  /* ── Header ── */
+  .header {
+    text-align: center;
+    padding: 56px 0 8px;
+  }
+  .header h1 {
+    font-size: 36px;
+    font-weight: 700;
+    letter-spacing: -0.4px;
+    color: #1d1d1f;
+    margin-bottom: 4px;
+  }
+  .header .date {
+    font-size: 15px;
+    font-weight: 400;
+    color: #86868b;
+  }
+
+  /* ── Zodiac scroller ── */
+  .zodiac-scroller-wrap {
+    margin: 28px -20px 0;
+    overflow: hidden;
+  }
+  .zodiac-scroller {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 6px 20px 14px;
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    cursor: grab;
+  }
+  .zodiac-scroller::-webkit-scrollbar { display: none; }
+  .zodiac-scroller:active { cursor: grabbing; }
+
+  .zodiac-chip {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 12px 16px;
+    border-radius: 18px;
+    background: rgba(255,255,255,0.65);
+    border: 1px solid rgba(0,0,0,0.06);
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.25, 0.1, 0.25, 1);
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    min-width: 68px;
+    backdrop-filter: blur(8px);
+  }
+  .zodiac-chip:hover {
+    background: rgba(255,255,255,0.9);
+    border-color: rgba(0,0,0,0.1);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+  }
+  .zodiac-chip:active {
+    transform: scale(0.96);
+    transition: transform 0.12s ease;
+  }
+  .zodiac-chip .sign-icon { font-size: 22px; line-height: 1; }
+  .zodiac-chip .sign-name {
+    font-size: 11px;
+    font-weight: 500;
+    color: #86868b;
+    letter-spacing: 0.4px;
+  }
+
+  /* ── Fortune card ── */
+  .fortune-card {
+    position: relative;
+    margin-top: 32px;
+    background: rgba(255,255,255,0.55);
+    border: 1px solid rgba(0,0,0,0.06);
+    border-radius: 24px;
+    padding: 36px 30px;
+    box-shadow: 0 2px 24px rgba(0,0,0,0.06), 0 8px 40px rgba(0,0,0,0.04);
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity 0.5s cubic-bezier(0.25, 0.1, 0.25, 1),
+                transform 0.5s cubic-bezier(0.25, 0.1, 0.25, 1);
+  }
+  .fortune-card.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .card-section-label {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: #aeaeb2;
+    margin-bottom: 12px;
+  }
+
+  .fortune-card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .fortune-sign-info h2 {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    color: #1d1d1f;
+  }
+  .fortune-sign-info .date-range {
+    font-size: 14px;
+    color: #aeaeb2;
+    margin-top: 2px;
+  }
+
+  /* Star rating */
+  .star-rating {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    margin-bottom: 6px;
+  }
+  .star-rating .star-on  { color: #f0b860; font-size: 24px; }
+  .star-rating .star-off { color: #d5d5da; font-size: 24px; }
+  .star-rating .rating-num {
+    font-size: 13px;
+    font-weight: 600;
+    color: #86868b;
+    margin-left: 6px;
+  }
+
+  /* Mood badge */
+  .mood-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 13px;
+    border-radius: 100px;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+  }
+
+  /* Horoscope text */
+  .horoscope-text {
+    font-size: 17px;
+    font-weight: 400;
+    line-height: 1.7;
+    color: #48484a;
+    letter-spacing: -0.15px;
+    margin: 6px 0 26px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid rgba(0,0,0,0.06);
+    white-space: pre-line;
+  }
+
+  /* Section subtitle */
+  .section-subtitle {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: #aeaeb2;
+    margin-bottom: 10px;
+  }
+
+  /* Lucky items row */
+  .lucky-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .lucky-item {
+    flex: 1;
+    min-width: 80px;
+    text-align: center;
+    padding: 14px 10px;
+    border-radius: 14px;
+    background: rgba(0,0,0,0.02);
+    border: 1px solid rgba(0,0,0,0.04);
+    transition: background 0.25s ease;
+  }
+  .lucky-item:hover { background: rgba(0,0,0,0.04); }
+  .lucky-item .lucky-icon { font-size: 18px; margin-bottom: 4px; }
+  .lucky-item .lucky-val {
+    font-size: 16px;
+    font-weight: 600;
+    color: #1d1d1f;
+    margin-bottom: 2px;
+    letter-spacing: -0.15px;
+  }
+  .lucky-item .lucky-label {
+    font-size: 10px;
+    font-weight: 500;
+    color: #aeaeb2;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+  }
+
+  /* Compatible sign */
+  .compat-row {
+    margin-top: 10px;
+    padding: 12px 16px;
+    border-radius: 14px;
+    background: rgba(0,0,0,0.02);
+    border: 1px solid rgba(0,0,0,0.04);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .compat-row .compat-label {
+    font-size: 12px;
+    color: #aeaeb2;
+    letter-spacing: 0.2px;
+  }
+  .compat-row .compat-val {
+    font-size: 14px;
+    font-weight: 500;
+    color: #1d1d1f;
+  }
+
+  /* ── Tags ── */
+  .info-tag-row {
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .info-tag {
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 100px;
+    font-weight: 500;
+  }
+  .merc-warn {
+    margin-top: 10px;
+    padding: 8px 14px;
+    border-radius: 12px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  /* ── Loading / Error / Empty ── */
+  .loading-spinner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 70px 0;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .spinner-ring {
+    width: 26px; height: 26px;
+    border: 2px solid #e5e5ea;
+    border-top-color: #a0a0a8;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-size: 13px; color: #aeaeb2; }
+
+  .error-state { text-align: center; padding: 36px 0; }
+  .error-state .err-icon { font-size: 36px; margin-bottom: 10px; }
+  .error-state .err-msg { font-size: 14px; color: #86868b; margin-bottom: 14px; }
+
+  .empty-state {
+    margin-top: 44px;
+    text-align: center;
+    padding: 70px 0;
+    color: #aeaeb2;
+    font-size: 14px;
+    letter-spacing: 0.3px;
+  }
+
+  .btn-refresh {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 9px 20px;
+    border-radius: 100px;
+    border: 1px solid rgba(0,0,0,0.08);
+    background: rgba(0,0,0,0.02);
+    color: #636366;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    letter-spacing: 0.2px;
+    transition: all 0.25s ease;
+    font-family: inherit;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn-refresh:hover {
+    background: rgba(0,0,0,0.05);
+    color: #1d1d1f;
+  }
+  .btn-refresh:active { transform: scale(0.96); }
+
+  .data-source {
+    text-align: center;
+    margin-top: 12px;
+    font-size: 10px;
+    color: #c7c7cc;
+    letter-spacing: 0.3px;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 480px) {
+    .header h1 { font-size: 28px; }
+    .header { padding: 40px 0 6px; }
+    .fortune-card { padding: 28px 18px; }
+    .horoscope-text { font-size: 15px; }
+    .zodiac-chip { padding: 10px 12px; min-width: 58px; }
+    .fortune-sign-info h2 { font-size: 22px; }
+    .bg-illustration { width: 65vmin; height: 65vmin; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Background zodiac illustration -->
+<div class="bg-illustration" id="bgIllustration"></div>
+
+<div class="container">
+  <div class="header">
+    <h1>星座运势</h1>
+    <div class="date" id="dateDisplay"></div>
+  </div>
+
+  <div class="zodiac-scroller-wrap">
+    <div class="zodiac-scroller" id="zodiacScroller"></div>
+  </div>
+
+  <div id="resultArea">
+    <p class="empty-state">选择星座，查看今日运势</p>
+  </div>
+</div>
+
+<script>
+// ── Zodiac data ──
+const zodiacs = [
+  { id: 'aries',       icon: '♈', name: '白羊座', dates: '3.21 – 4.19', element: 'fire' },
+  { id: 'taurus',      icon: '♉', name: '金牛座', dates: '4.20 – 5.20', element: 'earth' },
+  { id: 'gemini',      icon: '♊', name: '双子座', dates: '5.21 – 6.21', element: 'air' },
+  { id: 'cancer',      icon: '♋', name: '巨蟹座', dates: '6.22 – 7.22', element: 'water' },
+  { id: 'leo',         icon: '♌', name: '狮子座', dates: '7.23 – 8.22', element: 'fire' },
+  { id: 'virgo',       icon: '♍', name: '处女座', dates: '8.23 – 9.22', element: 'earth' },
+  { id: 'libra',       icon: '♎', name: '天秤座', dates: '9.23 – 10.23', element: 'air' },
+  { id: 'scorpio',     icon: '♏', name: '天蝎座', dates: '10.24 – 11.22', element: 'water' },
+  { id: 'sagittarius', icon: '♐', name: '射手座', dates: '11.23 – 12.21', element: 'fire' },
+  { id: 'capricorn',   icon: '♑', name: '摩羯座', dates: '12.22 – 1.19', element: 'earth' },
+  { id: 'aquarius',    icon: '♒', name: '水瓶座', dates: '1.20 – 2.18', element: 'air' },
+  { id: 'pisces',      icon: '♓', name: '双鱼座', dates: '2.19 – 3.20', element: 'water' },
+];
+
+const elementColors = {
+  fire:  { accent: '#d48573', soft: 'rgba(212,133,115,0.10)', glow: 'rgba(212,133,115,0.14)', name: '火象' },
+  earth: { accent: '#7d9e6f', soft: 'rgba(125,158,111,0.10)', glow: 'rgba(125,158,111,0.14)', name: '土象' },
+  air:   { accent: '#6b8db5', soft: 'rgba(107,141,181,0.10)', glow: 'rgba(107,141,181,0.14)', name: '风象' },
+  water: { accent: '#8b7dba', soft: 'rgba(139,125,186,0.10)', glow: 'rgba(139,125,186,0.14)', name: '水象' },
+};
+
+const signNameMap = {};
+zodiacs.forEach(z => { signNameMap[z.id] = z.name; });
+
+// ── Background: faint zodiac symbol watermark ──
+function setBgIllustration(signId) {
+  const z = zodiacs.find(z => z.id === signId);
+  bgIllustration.innerHTML = `<span style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:80vmin;line-height:1;color:#e0dde3;opacity:0.16;">${z ? z.icon : ''}</span>`;
+  bgIllustration.classList.add('show');
+}
+
+// ── DOM refs ──
+const scroller = document.getElementById('zodiacScroller');
+const resultArea = document.getElementById('resultArea');
+const bgIllustration = document.getElementById('bgIllustration');
+const dateDisplay = document.getElementById('dateDisplay');
+let activeSignId = null;
+
+function updateDate() {
+  const d = new Date();
+  const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+  dateDisplay.textContent =
+    `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 星期${weekdays[d.getDay()]}`;
+}
+updateDate();
+
+// ── Update background illustration ──
+// ── Zodiac chips ──
+zodiacs.forEach(z => {
+  const chip = document.createElement('div');
+  chip.className = 'zodiac-chip';
+  chip.dataset.signId = z.id;
+  chip.innerHTML = `<span class="sign-icon">${z.icon}</span><span class="sign-name">${z.name}</span>`;
+  chip.addEventListener('click', () => selectSign(z));
+  scroller.appendChild(chip);
+});
+
+// ── API ──
+async function fetchHoroscope(signId, day = 'today') {
+  const url = `/api/horoscope?sign=${encodeURIComponent(signId)}&day=${encodeURIComponent(day)}`;
+  const resp = await fetch(url);
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+  return resp.json();
+}
+
+function starsHTML(rating) {
+  let html = '';
+  for (let i = 1; i <= 5; i++) {
+    html += i <= rating
+      ? '<span class="star-on">★</span>'
+      : '<span class="star-off">★</span>';
+  }
+  return html;
+}
+
+function showLoading() {
+  resultArea.innerHTML = `
+    <div class="fortune-card visible">
+      <div class="loading-spinner">
+        <div class="spinner-ring"></div>
+        <div class="loading-text">正在获取运势数据...</div>
+      </div>
+    </div>
+  `;
+}
+
+function showError(sign, msg) {
+  resultArea.innerHTML = `
+    <div class="fortune-card visible">
+      <div class="fortune-card-header">
+        <div class="fortune-sign-info">
+          <h2>${sign.icon} ${sign.name}</h2>
+          <div class="date-range">${sign.dates}</div>
+        </div>
+      </div>
+      <div class="error-state">
+        <div class="err-icon">☁️</div>
+        <div class="err-msg">${msg || '暂时无法获取运势数据'}</div>
+        <button class="btn-refresh" onclick="selectSignById('${sign.id}')">↻ 重试</button>
+      </div>
+    </div>
+  `;
+}
+
+function showFortune(sign, data) {
+  const colors = elementColors[sign.element];
+  const compatName = signNameMap[data.compatibility.toLowerCase()] || data.compatibility;
+  const rating = data.rating || 3;
+
+  const mercRetroHTML = data.mercury_retrograde
+    ? `<div class="merc-warn" style="background:rgba(220,140,100,0.1);border:1px solid rgba(220,140,100,0.2);color:#c07a50;">
+        ⚠️ 水星正在逆行 — 沟通、出行和技术方面需额外细心，重要文件记得备份
+      </div>`
+    : '';
+
+  const planetsHTML = data.planets_in_sign && data.planets_in_sign.length
+    ? `<div class="info-tag-row">
+        <span style="font-size:11px;color:#aeaeb2;">过境行星</span>
+        ${data.planets_in_sign.map(p =>
+          `<span class="info-tag" style="background:${colors.soft};color:${colors.accent};">${p}</span>`
+        ).join('')}
+      </div>`
+    : '';
+
+  const moodStyle = `background:${colors.soft};color:${colors.accent};`;
+
+  const luckyIcons = { lucky_number: '🔢', lucky_time: '⏰', color: '🎨' };
+
+  resultArea.innerHTML = `
+    <div class="fortune-card visible">
+      <div class="card-section-label">今日运势</div>
+      <div class="fortune-card-header">
+        <div class="fortune-sign-info">
+          <h2>${sign.icon} ${sign.name}</h2>
+          <div class="date-range">${sign.dates} · ${colors.name}星座</div>
+        </div>
+        <div class="mood-badge" style="${moodStyle}">
+          ${data.moon_phase || ''} ${data.mood || ''}
+        </div>
+      </div>
+
+      <div class="star-rating">
+        ${starsHTML(rating)}
+        <span class="rating-num">${rating} / 5</span>
+      </div>
+
+      <p class="horoscope-text">${data.description}</p>
+
+      <div class="section-subtitle">幸运提示</div>
+      <div class="lucky-row">
+        <div class="lucky-item">
+          <div class="lucky-icon">🔢</div>
+          <div class="lucky-val">${data.lucky_number}</div>
+          <div class="lucky-label">幸运数字</div>
+        </div>
+        <div class="lucky-item">
+          <div class="lucky-icon">⏰</div>
+          <div class="lucky-val">${data.lucky_time}</div>
+          <div class="lucky-label">幸运时间</div>
+        </div>
+        <div class="lucky-item">
+          <div class="lucky-icon">🎨</div>
+          <div class="lucky-val">${data.color}</div>
+          <div class="lucky-label">幸运色</div>
+        </div>
+      </div>
+
+      <div class="compat-row">
+        <span class="compat-label">最佳匹配星座</span>
+        <span class="compat-val">${compatName}</span>
+      </div>
+
+      ${planetsHTML}
+      ${mercRetroHTML}
+
+      <div class="data-source">基于实时天文数据生成</div>
+    </div>
+  `;
+
+  // Update background illustration
+  setBgIllustration(sign.id);
+}
+
+// ── Select sign ──
+async function selectSign(zodiac) {
+  if (activeSignId === zodiac.id) return;
+
+  activeSignId = zodiac.id;
+  const colors = elementColors[zodiac.element];
+
+  // Update chips
+  document.querySelectorAll('.zodiac-chip').forEach(c => {
+    c.classList.remove('active');
+    c.style.background = '';
+    c.style.borderColor = '';
+    c.style.boxShadow = '';
+    c.querySelector('.sign-name').style.color = '';
+  });
+  const chip = document.querySelector(`[data-sign-id="${zodiac.id}"]`);
+  if (chip) {
+    chip.classList.add('active');
+    chip.style.background = colors.soft;
+    chip.style.borderColor = colors.glow;
+    chip.style.boxShadow = `0 0 16px ${colors.glow}`;
+    chip.querySelector('.sign-name').style.color = colors.accent;
+    chip.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+  }
+
+  showLoading();
+
+  try {
+    const data = await fetchHoroscope(zodiac.id);
+    showFortune(zodiac, data);
+  } catch (err) {
+    showError(zodiac, 'API 请求失败，请检查网络后重试');
+    console.error('Horoscope fetch error:', err);
+  }
+}
+
+function selectSignById(id) {
+  const z = zodiacs.find(z => z.id === id);
+  if (z) selectSign(z);
+}
+
+// ── Drag-to-scroll ──
+let isDown = false, startX, scrollLeft;
+scroller.addEventListener('mousedown', e => {
+  isDown = true; scroller.style.cursor = 'grabbing';
+  startX = e.pageX - scroller.offsetLeft;
+  scrollLeft = scroller.scrollLeft;
+});
+scroller.addEventListener('mouseleave', () => { isDown = false; scroller.style.cursor = 'grab'; });
+scroller.addEventListener('mouseup', () => { isDown = false; scroller.style.cursor = 'grab'; });
+scroller.addEventListener('mousemove', e => {
+  if (!isDown) return;
+  e.preventDefault();
+  const x = e.pageX - scroller.offsetLeft;
+  scroller.scrollLeft = scrollLeft - (x - startX) * 1.5;
+});
+</script>
+
+</body>
+</html>
