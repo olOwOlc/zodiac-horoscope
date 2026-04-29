@@ -115,6 +115,21 @@
     color: #86868b;
     letter-spacing: 0.4px;
   }
+  .zodiac-chip.active {
+    outline: 2.5px solid rgba(170,130,220,0.50);
+    outline-offset: 2px;
+    box-shadow: 0 0 14px rgba(170,130,220,0.30), 0 0 28px rgba(170,130,220,0.12);
+  }
+  .zodiac-chip.best-today {
+    outline: 2.5px solid rgba(170,130,220,0.35);
+    outline-offset: 2px;
+    box-shadow: 0 0 12px rgba(170,130,220,0.22);
+  }
+  .zodiac-chip.best-today.active {
+    outline: 2.5px solid rgba(170,130,220,0.55);
+    outline-offset: 2px;
+    box-shadow: 0 0 14px rgba(170,130,220,0.30), 0 0 28px rgba(170,130,220,0.12);
+  }
 
   /* ── Fortune card ── */
   .fortune-card {
@@ -576,6 +591,20 @@ zodiacs.forEach(z => {
   scroller.appendChild(chip);
 });
 
+// ── Highlight today's best sign ──
+async function loadBestSign() {
+  try {
+    const resp = await fetch('/api/best');
+    const best = await resp.json();
+    const chip = document.querySelector(`[data-sign-id="${best.sign}"]`);
+    if (chip) {
+      chip.classList.add('best-today');
+      chip.querySelector('.sign-name').textContent += ' ★';
+    }
+  } catch (e) { /* silently fail */ }
+}
+loadBestSign();
+
 // ── API ──
 async function fetchHoroscope(signId, day = 'today') {
   const url = `/api/horoscope?sign=${encodeURIComponent(signId)}&day=${encodeURIComponent(day)}`;
@@ -759,7 +788,6 @@ async function selectSign(zodiac) {
   document.querySelectorAll('.zodiac-chip').forEach(c => {
     c.classList.remove('active');
     c.style.background = '';
-    c.style.borderColor = '';
     c.style.boxShadow = '';
     c.querySelector('.sign-name').style.color = '';
   });

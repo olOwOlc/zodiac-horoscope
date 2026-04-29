@@ -588,6 +588,20 @@ def api_horoscope():
     return jsonify(data)
 
 
+@app.route("/api/best", methods=["GET"])
+def api_best():
+    """Return the zodiac sign with the highest overall rating for today."""
+    best = None
+    best_score = -1
+    for sid in SIGNS_EN:
+        d = build_horoscope(sid, "today")
+        score = d["overall"]["rating"]
+        if score > best_score:
+            best_score = score
+            best = {"sign": sid, "sign_cn": d["sign_cn"], "rating": score}
+    return jsonify(best)
+
+
 @app.route("/")
 def index():
     return send_from_directory(".", "index.html")
